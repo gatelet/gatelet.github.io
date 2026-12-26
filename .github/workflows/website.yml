@@ -1,0 +1,34 @@
+# Builds the website from the gatelet repository and publishes it.
+name: Website
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *" # every day
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: gatelet/gatelet
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install markdown
+      - run: GITHUB_REPOSITORY=gatelet/gatelet python site/build.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/build
+      - id: deploy
+        uses: actions/deploy-pages@v5
